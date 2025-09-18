@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Quiz – Tecnologias da Investigação (Operação Vingança)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --muted: #94a3b8;
+      --text: #e5e7eb;
+      --brand: #22d3ee;
+      --brand-2: #60a5fa;
+      --ok: #4ade80; /* verde claro */
+      --bad: #f87171; /* vermelho claro */
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius-xl: 20px;
+    }
+    body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    .wrap { min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
+    .app { width: 100%; max-width: 880px; background: var(--panel); border-radius: var(--radius-xl); box-shadow: var(--shadow); overflow: hidden; }
+    header { padding: 20px; background: linear-gradient(90deg, rgba(34,211,238,.12), rgba(96,165,250,.12)); }
+    h1 { margin: 0; font-size: 22px; }
+    .content { padding: 24px; display: grid; gap: 18px; }
+    .card { background: rgba(17,24,39,.6); border-radius: 16px; padding: 20px; box-shadow: var(--shadow); }
+    .title { font-size: 20px; margin: 0 0 12px; font-weight: 700; }
+    .muted { color: var(--muted); font-size: 14px; }
+
+```
+.btn { border: 0; border-radius: 12px; padding: 12px 16px; cursor: pointer; font-weight: 700; background: linear-gradient(180deg, var(--brand), var(--brand-2)); color: #031318; }
+.btn.secondary { background: rgba(148,163,184,.15); color: var(--text); }
+.btn.full { width: 100%; }
+
+.options { display: grid; gap: 12px; margin-top: 8px; }
+.option {
+  width: 100%; padding: 14px 16px; border-radius: 12px; text-align: left; cursor: pointer; font-weight: 600;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); color: #f9fafb;
+}
+.option:hover { background: rgba(255,255,255,.2); }
+.option.correct { background: var(--ok); color: #062a08; border-color: #22c55e; }
+.option.wrong   { background: var(--bad); color: #2b0909; border-color: #dc2626; }
+
+.progress { height: 10px; width: 100%; background: rgba(148,163,184,.2); border-radius: 999px; }
+.progress > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--brand), var(--brand-2)); }
+
+.explain { margin-top: 10px; font-size: 14px; color: #dbeafe; background: rgba(59,130,246,.08); border: 1px solid rgba(59,130,246,.3); padding: 12px; border-radius: 12px; display: none; }
+.explain.show { display: block; }
+```
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="app">
+      <header>
+        <h1>Quiz – Tecnologias da Investigação</h1>
+      </header>
+
+```
+  <section class="content" id="screen-start">
+    <div class="card">
+      <div class="title">Bem-vindo(a) 👋</div>
+      <p class="muted">Teste seus conhecimentos sobre as 8 tecnologias de investigação do seminário.</p>
+      <button id="btn-start" class="btn">Iniciar</button>
+    </div>
+  </section>
+
+  <section class="content" id="screen-quiz" hidden>
+    <div class="progress"><i id="bar"></i></div>
+    <div class="card">
+      <div class="title" id="question-title">Pergunta</div>
+      <div id="question-text" class="muted" style="font-size:16px; margin-bottom:10px"></div>
+      <div class="options" id="options"></div>
+      <div id="explain" class="explain"></div>
+      <button id="btn-next" class="btn secondary">Próxima</button>
+    </div>
+  </section>
+
+  <section class="content" id="screen-end" hidden>
+    <div class="card">
+      <div class="title">Resultado ✅</div>
+      <div id="final-score" class="muted"></div>
+      <button id="btn-retry" class="btn full">Jogar novamente</button>
+    </div>
+  </section>
+
+</div>
+```
+
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      {q:'O que significa decodificação em uma investigação?',o:['Criar novos códigos secretos','Quebrar ou decifrar mensagens protegidas','Apagar dados confidenciais','Transmitir informações públicas'],a:1},
+      {q:'Qual é a principal característica do OSINT?',o:['Baseia-se em informações secretas','Usa apenas escutas telefônicas','Trabalha com dados públicos','Depende de hackers especializados'],a:2},
+      {q:'Qual destas opções NÃO faz parte da vigilância eletrônica?',o:['Escutas ambientais','Rastreamento por GPS','Intercepção de comunicações','Impressão de documentos em papel'],a:3},
+      {q:'O treinamento de campo envolve:',o:['Aprender programação','Infiltração, disfarce e espionagem','Uso de armas pesadas','Construção de equipamentos'],a:1},
+      {q:'O foco da contrainteligência é:',o:['Criar tecnologias digitais','Identificar e neutralizar ameaças internas','Monitorar apenas redes sociais','Criar desinformação pública'],a:1},
+      {q:'O que significa SIGINT?',o:['Inteligência de sinais','Sistema de segurança internacional','Rede de espionagem global','Programa de criptografia'],a:0},
+      {q:'O que envolve a engenharia reversa?',o:['Criar códigos inéditos','Descobrir funcionamento de sistemas para explorar falhas','Reforçar protocolos de segurança','Apagar rastros digitais'],a:1},
+      {q:'No filme, os efeitos visuais simulam:',o:['Interfaces de espionagem e dados','Apenas explosões','Criação de documentos','Testes de laboratório'],a:0}
+    ];
+
+    let idx=0,score=0,answered=false;
+    const scrStart=document.getElementById('screen-start');
+    const scrQuiz=document.getElementById('screen-quiz');
+    const scrEnd=document.getElementById('screen-end');
+    const qTitle=document.getElementById('question-title');
+    const qText=document.getElementById('question-text');
+    const optionsEl=document.getElementById('options');
+    const explainEl=document.getElementById('explain');
+    const btnStart=document.getElementById('btn-start');
+    const btnNext=document.getElementById('btn-next');
+    const btnRetry=document.getElementById('btn-retry');
+    const bar=document.getElementById('bar');
+    const finalScore=document.getElementById('final-score');
+
+    function reset(){idx=0;score=0;}
+    function render(){
+      const q=QUESTIONS[idx];
+      qTitle.textContent=`Pergunta ${idx+1}`;
+      qText.textContent=q.q;
+      optionsEl.innerHTML='';
+      explainEl.classList.remove('show');
+      explainEl.textContent='';
+      answered=false;
+      q.o.forEach((opt,i)=>{
+        const b=document.createElement('button');
+        b.className='option';b.textContent=`${String.fromCharCode(65+i)}) ${opt}`;
+        b.onclick=()=>select(i);
+        optionsEl.appendChild(b);
+      });
+      btnNext.textContent=idx===QUESTIONS.length-1?'Finalizar':'Próxima';
+      bar.style.width=((idx)/QUESTIONS.length*100)+'%';
+    }
+    function select(choice){
+      if(answered)return;answered=true;
+      const q=QUESTIONS[idx];
+      Array.from(optionsEl.children).forEach((el,i)=>{
+        el.disabled=true;
+        if(i===q.a)el.classList.add('correct');
+        if(i===choice&&choice!==q.a)el.classList.add('wrong');
+      });
+      if(choice===q.a)score++;
+    }
+    function next(){
+      if(!answered)return;
+      if(idx<QUESTIONS.length-1){idx++;render();}
+      else finish();
+    }
+    function finish(){
+      scrQuiz.hidden=true;scrEnd.hidden=false;
+      finalScore.textContent=`Você acertou ${score} de ${QUESTIONS.length}`;
+      bar.style.width='100%';
+    }
+
+    btnStart.onclick=()=>{scrStart.hidden=true;scrQuiz.hidden=false;reset();render();};
+    btnNext.onclick=next;
+    btnRetry.onclick=()=>{scrEnd.hidden=true;scrStart.hidden=false;};
+  </script>
+
+</body>
+</html>
